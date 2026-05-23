@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reflexionando sobre el Trabajo Colaborativo</title>
+    <style>
+        /* --- ESTILOS GENERALES Y PALETA DE COLORES VIBRANTE/JUVENIL --- */
+        :root {
+            --bg-main: #0f172a;
+            --bg-card: #1e293b;
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+            --accent: #10b981;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border: #334155;
+            --error: #ef4444;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        /* --- CONTENEDOR PRINCIPAL DEL JUEGO --- */
+        .game-container {
+            width: 100%;
+            max-width: 750px;
+            background: var(--bg-card);
+            border: 2px solid var(--border);
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3), 0 8px 10px -6px rgba(0, 0, 0, 0.3);
+            position: relative;
+        }
+
+        /* --- PANTALLAS (CONTROL DE VISIBILIDAD) --- */
+        .screen {
+            display: none;
+            animation: fadeIn 0.4s ease-in-out forwards;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* --- COMPONENTES DE INTERFAZ TIPO VIDEOJUEGO --- */
+        h1 {
+            font-size: 1.8rem;
+            color: #fff;
+            margin-bottom: 15px;
+            text-align: center;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            background: linear-gradient(90deg, #3b82f6, #10b981);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        p.welcome-text {
+            color: var(--text-muted);
+            text-align: center;
+            margin-bottom: 25px;
+            line-height: 1.5;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: var(--text-main);
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            background: #0f172a;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            color: #fff;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        textarea {
+            width: 100%;
+            height: 140px;
+            padding: 12px;
+            background: #0f172a;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            color: #fff;
+            font-size: 1rem;
+            resize: none;
+            margin-bottom: 8px;
+            transition: border-color 0.3s;
+            line-height: 1.4;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        /* --- BOTONES --- */
+        .btn {
+            display: inline-block;
+            width: 100%;
+            padding: 14px;
+            background-color: var(--primary);
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 6px -1px rgba(59, 130, 246, 0.4);
+        }
+
+        .btn:hover {
+            background-color: var(--primary-hover);
+            transform: translateY(-1px);
+        }
+
+        .btn:disabled {
+            background-color: var(--border);
+            color: var(--text-muted);
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* --- COMPONENTES DE PROGRESO Y CONTADORES --- */
+        .progress-container {
+            margin-bottom: 25px;
+        }
+
+        .progress-text {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+
+        .progress-bar-bg {
+            background: #0f172a;
+            height: 10px;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill {
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+            height: 100%;
+            width: 0%;
+            transition: width 0.4s ease;
+        }
+
+        .dilemma-card {
+            background: #152033;
+            border-left: 4px solid var(--primary);
+            padding: 20px;
+            border-radius: 0 8px 8px 0;
+            margin-bottom: 20px;
+        }
+
+        .dilemma-title {
+            font-weight: bold;
+            margin-bottom: 8px;
+            color: var(--primary);
+            font-size: 1.1rem;
+        }
+
+        .dilemma-desc {
+            font-style: italic;
+            margin-bottom: 15px;
+            line-height: 1.4;
+        }
+
+        .question-text {
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .meta-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            font-size: 0.85rem;
+        }
+
+        .char-counter {
+            color: var(--text-muted);
+        }
+
+        .char-counter.valid {
+            color: var(--accent);
+        }
+
+        /* --- FEEDBACK MOTIVACIONAL --- */
+        .feedback-toast {
+            background: #065f46;
+            border: 1px solid var(--accent);
+            color: #fff;
+            padding: 10px;
+            border-radius: 6px;
+            text-align: center;
+            margin-bottom: 15px;
+            font-size: 0.9rem;
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        /* --- INTERFAZ DE RESULTADOS (PANTALLA FINAL) --- */
+        .results-header {
+            background: #0f172a;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border: 1px solid var(--border);
+        }
+
+        .results-header p {
+            margin-bottom: 6px;
+            font-size: 0.95rem;
+        }
+
+        .results-header p span {
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        .badge-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 20px 0;
+            padding: 15px;
+            background: linear-gradient(135deg, #1e1b4b, #311042);
+            border: 2px dashed #a855f7;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .badge-icon {
+            font-size: 3rem;
+            margin-bottom: 8px;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.08); }
+            100% { transform: scale(1); }
+        }
+
+        .badge-title {
+            color: #e9d5ff;
+            font-weight: bold;
+            font-size: 1.1rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* --- TABLA DE RESPUESTAS --- */
+        .table-responsive {
+            width: 100%;
+            overflow-x: auto;
+            margin-bottom: 25px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 0.9rem;
+            background: #0f172a;
+        }
+
+        th, td {
+            padding: 12px 15px;
+            border-bottom: 1px solid var(--border);
+            vertical-align: top;
+        }
+
+        th {
+            background-color: #1e293b;
+            color: #fff;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.8rem;
+            letter-spacing: 0.5px;
+        }
+
+        td.col-dilemma {
+            width: 35%;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        td.col-response {
+            width: 65%;
+            color: var(--text-muted);
+            white-space: pre-wrap;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        /* --- CANVAS ESTÁTICO OCULTO PARA EXPORTACIÓN --- */
+        #exportCanvas {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        
+        <!-- ================= PANTALLA DE INICIO ================= -->
+        <div id="screen-start" class="screen active">
+            <h1>Reflexionando sobre el Trabajo Colaborativo</h1>
+            <p class="welcome-text">Analiza cada situación y responde honestamente qué harías o cómo actuarías. Al finalizar obtendrás un resumen de tus respuestas.</p>
+            
+            <div class="form-group">
+                <label for="student-name">Nombre completo:</label>
+                <input type="text" id="student-name" autocomplete="off" placeholder="Tu nombre y apellidos">
+            </div>
+
+            <div class="form-group">
+                <label for="student-account">Número de cuenta:</label>
+                <input type="text" id="student-account" autocomplete="off" placeholder="Tu número de cuenta institucional">
+            </div>
+
+            <button id="btn-start" class="btn" disabled>Iniciar actividad</button>
+        </div>
+
+        <!-- ================= PANTALLA DE JUEGO / DILEMAS ================= -->
+        <div id="screen-game" class="screen">
+            <!-- Barra de progreso superior -->
+            <div class="progress-container">
+                <div class="progress-text">
+                    <span id="progress-step-text">Dilema 1 de 5</span>
+                    <span id="progress-percent">0%</span>
+                </div>
+                <div class="progress-bar-bg">
+                    <div id="progress-bar-fill" class="progress-bar-fill"></div>
+                </div>
+            </div>
+
+            <!-- Feedback motivacional interactivo -->
+            <div id="game-feedback" class="feedback-toast"></div>
+
+            <!-- Contenedor dinámico de dilemas -->
+            <div id="dilemma-wrapper">
+                <div class="dilemma-card">
+                    <div id="dilemma-title" class="dilemma-title">Dilema 1</div>
+                    <div id="dilemma-desc" class="dilemma-desc">Cargando situación...</div>
+                </div>
+                <div class="question-text">Pregunta:</div>
+                <div id="dilemma-question" style="margin-bottom: 15px; line-height: 1.4;">Cargando pregunta...</div>
+            </div>
+
+            <!-- Zona de captura de respuesta -->
+            <textarea id="dilemma-response" placeholder="Escribe tu reflexión detallada aquí... (Mínimo 30 caracteres)"></textarea>
+            
+            <div class="meta-info">
+                <span id="char-counter" class="char-counter">0 / 30 caracteres</span>
+                <span style="color: var(--text-muted); font-size: 0.8rem;">Se guarda automáticamente</span>
+            </div>
+
+            <button id="btn-next" class="btn" disabled>Siguiente dilema</button>
+        </div>
+
+        <!-- ================= PANTALLA FINAL / RESULTADOS ================= -->
+        <div id="screen-end" class="screen">
+            <h1>Actividad Completada</h1>
+            <p class="welcome-text" style="margin-bottom: 15px;">¡Excelente trabajo! Has analizado de manera crítica los conflictos comunes dentro de un equipo.</p>
+            
+            <!-- Insignia del juego -->
+            <div class="badge-container">
+                <div class="badge-icon">🏆</div>
+                <div class="badge-title">Reflexionador del Trabajo Colaborativo</div>
+            </div>
+
+            <h3 style="margin-bottom: 10px; font-size: 1.1rem;">Resumen de Reflexión sobre Trabajo Colaborativo</h3>
+            
+            <!-- Datos del Alumno -->
+            <div class="results-header">
+                <p>Nombre del estudiante: <span id="res-name"></span></p>
+                <p>Número de cuenta: <span id="res-account"></span></p>
+                <p>Fecha: <span id="res-date"></span></p>
+            </div>
+
+            <!-- Tabla de datos recolectados -->
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Dilema</th>
+                            <th>Respuesta del estudiante</th>
+                        </tr>
+                    </thead>
+                    <tbody id="results-table-body">
+                        <!-- Filas inyectadas por JS -->
+                    </tbody>
+                </table>
+            </div>
+
+            <button id="btn-download" class="btn" style="background-color: var(--accent); box-shadow: 0 4px 6px -1px rgba(16, 185, 129, 0.4);">Descargar evidencia</button>
+        </div>
+
+    </div>
+
+    <!-- Elemento oculto para procesar la exportación nativa a PNG -->
+    <canvas id="exportCanvas"></canvas>
+
+    <!-- ================= SCRIPT DE LÓGICA Y AUDIO SINTETIZADO ================= -->
+    <script>
+        // --- BANCO DE DATOS DE DILEMAS ---
+        const dilemas = [
+            {
+                id: 1,
+                title: "Dilema 1: El integrante ausente",
+                desc: "Tu equipo tiene un grupo de WhatsApp para organizar un proyecto. Uno de los integrantes nunca responde los mensajes y después argumenta que no sabía lo que debía hacer.",
+                question: "¿Qué acciones tomarías como integrante del equipo para resolver esta situación?"
+            },
+            {
+                id: 2,
+                title: "Dilema 2: Distribución desigual",
+                desc: "Dos compañeros realizan todo el trabajo mientras otros integrantes apenas participan, pero todos recibirán la misma calificación.",
+                question: "¿Cómo debería actuar el equipo?"
+            },
+            {
+                id: 3,
+                title: "Dilema 3: Entrega de última hora",
+                desc: "Un integrante entrega su parte del trabajo el mismo día de la exposición y con varios errores.",
+                question: "¿Cómo reaccionarías y qué propondrías para evitar que vuelva a ocurrir?"
+            },
+            {
+                id: 4,
+                title: "Dilema 4: La barrera de la intransigencia",
+                desc: "Durante una reunión de trabajo, un compañero rechaza todas las ideas sin escuchar las opiniones de los demás.",
+                question: "¿Qué harías para mejorar la comunicación y el respeto dentro del equipo?"
+            },
+            {
+                id: 5,
+                title: "Dilema 5: Conflicto de enfoques",
+                desc: "El equipo tiene opiniones diferentes sobre cómo realizar una actividad y comienzan los conflictos.",
+                question: "¿Cómo podrían llegar a acuerdos y tomar decisiones colectivas?"
+            }
+        ];
+
+        // --- MENSAJES MOTIVACIONALES ---
+        const motivaciones = [
+            "¡Gran inicio! La comunicación asertiva es la clave.",
+            "¡Excelente reflexión! Abordar la equidad evita resentimientos en el equipo.",
+            "¡Muy bien pensado! La previsión disminuye el estrés colectivo.",
+            "¡Excelente enfoque! El respeto mutuo abre canales de diálogo constructivos."
+        ];
+
+        // --- VARIABLES DE CONTROL DE ESTADO ---
+        let currentIdx = 0;
+        let userData = {
+            name: "",
+            account: "",
+            responses: {}
+        };
+
+        // --- SISTEMA DE AUDIO NATIVO SINTETIZADO (Web Audio API) ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        function playTone(freq, type, duration) {
+            try {
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch (e) {
+                console.log("Audio no soportado o bloqueado por el navegador.");
+            }
+        }
+
+        function playSuccessSound() {
+            playTone(523.25, "sine", 0.15); // Nota C5
+            setTimeout(() => playTone(659.25, "sine", 0.2), 100); // Nota E5
+        }
+
+        function playNextSound() {
+            playTone(587.33, "triangle", 0.1); // Nota D5
+            setTimeout(() => playTone(880.00, "triangle", 0.15), 800); // Nota A5
+        }
+
+        // --- GESTIÓN DE ALMACENAMIENTO PERSISTENTE (LOCALSTORAGE) ---
+        function saveToStorage() {
+            localStorage.setItem('trabajo_colaborativo_game_data', JSON.stringify(userData));
+        }
+
+        function loadFromStorage() {
+            const stored = localStorage.getItem('trabajo_colaborativo_game_data');
+            if (stored) {
+                try {
+                    const parsed = JSON.parse(stored);
+                    if (parsed && typeof parsed === 'object') {
+                        userData = { ...userData, ...parsed };
+                    }
+                } catch (e) {
+                    console.error("Error al restaurar localStorage de la sesión previa.");
+                }
+            }
+        }
+
+        // --- VINCULACIÓN DE COMPONENTES DEL DOM ---
+        const screenStart = document.getElementById('screen-start');
+        const screenGame = document.getElementById('screen-game');
+        const screenEnd = document.getElementById('screen-end');
+
+        const inputName = document.getElementById('student-name');
+        const inputAccount = document.getElementById('student-account');
+        const btnStart = document.getElementById('btn-start');
+
+        const progressStepText = document.getElementById('progress-step-text');
+        const progressPercent = document.getElementById('progress-percent');
+        const progressBarFill = document.getElementById('progress-bar-fill');
+        const gameFeedback = document.getElementById('game-feedback');
+
+        const dilemmaTitle = document.getElementById('dilemma-title');
+        const dilemmaDesc = document.getElementById('dilemma-desc');
+        const dilemmaQuestion = document.getElementById('dilemma-question');
+        const dilemmaResponse = document.getElementById('dilemma-response');
+        const charCounter = document.getElementById('char-counter');
+        const btnNext = document.getElementById('btn-next');
+
+        const resName = document.getElementById('res-name');
+        const resAccount = document.getElementById('res-account');
+        const resDate = document.getElementById('res-date');
+        const resultsTableBody = document.getElementById('results-table-body');
+        const btnDownload = document.getElementById('btn-download');
+
+        // --- MANEJADORES DE INTERFAZ Y VALIDACIONES ---
+        
+        // Validación Pantalla de Registro
+        function checkStartForm() {
+            const nameVal = inputName.value.trim();
+            const accountVal = inputAccount.value.trim();
+            if (nameVal.length > 0 && accountVal.length > 0) {
+                btnStart.disabled = false;
+            } else {
+                btnStart.disabled = true;
+            }
+        }
+
+        inputName.addEventListener('input', checkStartForm);
+        inputAccount.addEventListener('input', checkStartForm);
+
+        // Transición: Inicio -> Carga de Juego
+        btnStart.addEventListener('click', () => {
+            userData.name = inputName.value.trim();
+            userData.account = inputAccount.value.trim();
+            saveToStorage();
+            
+            playSuccessSound();
+            screenStart.classList.remove('active');
+            screenGame.classList.add('active');
+            
+            // Buscar en qué dilema se quedó el alumno si ya tenía progreso previo
+            let resumeIndex = 0;
+            for (let i = 0; i < dilemas.length; i++) {
+                if (userData.responses[dilemas[i].id] && userData.responses[dilemas[i].id].length >= 30) {
+                    resumeIndex = i + 1;
+                } else {
+                    break;
+                }
+            }
+            if (resumeIndex >= dilemas.length) {
+                showFinalScreen();
+            } else {
+                currentIdx = resumeIndex;
+                loadDilemma(currentIdx);
+            }
+        });
+
+        // Cargar Datos del Dilema Actual en los Campos
+        function loadDilemma(index) {
+            const data = dilemas[index];
+            dilemmaTitle.textContent = data.title;
+            dilemmaDesc.textContent = data.desc;
+            dilemmaQuestion.textContent = data.question;
+            
+            // Restaurar respuesta previa guardada si existe
+            const savedAns = userData.responses[data.id] || "";
+            dilemmaResponse.value = savedAns;
+            
+            // Actualizar interfaz del contador y progreso
+            updateTextareaUI(savedAns);
+            updateProgressBar();
+            
+            // Ocultar avisos intermedios
+            gameFeedback.style.display = 'none';
+        }
+
+        // Gestión de cambios en el área de escritura del estudiante
+        function updateTextareaUI(text) {
+            const len = text.length;
+            charCounter.textContent = `${len} / 30 caracteres`;
+            
+            if (len >= 30) {
+                charCounter.classList.add('valid');
+                btnNext.disabled = false;
+            } else {
+                charCounter.classList.remove('valid');
+                btnNext.disabled = true;
+            }
+        }
+
+        dilemmaResponse.addEventListener('input', (e) => {
+            const val = e.target.value;
+            userData.responses[dilemas[currentIdx].id] = val;
+            saveToStorage();
+            updateTextareaUI(val);
+        });
+
+        // Actualizar la Barra de Progreso del Juego
+        function updateProgressBar() {
+            const total = dilemas.length;
+            const currentDisplay = currentIdx + 1;
+            progressStepText.textContent = `Dilema ${currentDisplay} de ${total}`;
+            
+            const percentage = Math.round((currentIdx / total) * 100);
+            progressPercent.textContent = `${percentage}%`;
+            progressBarFill.style.width = `${percentage}%`;
+        }
+
+        // Avanzar en la matriz de dilemas
+        btnNext.addEventListener('click', () => {
+            playNextSound();
+            
+            // Mostrar Toast Motivacional antes del cambio de flujo si no es el último
+            if (currentIdx < dilemas.length - 1) {
+                gameFeedback.textContent = motivaciones[currentIdx] || "¡Sigue así, excelente análisis!";
+                gameFeedback.style.display = 'block';
+                btnNext.disabled = true;
+
+                setTimeout(() => {
+                    currentIdx++;
+                    loadDilemma(currentIdx);
+                }, 2000);
+            } else {
+                // Si fue el último dilema, actualizar la barra al 100% momentáneamente y pasar al cierre
+                progressPercent.textContent = "100%";
+                progressBarFill.style.width = "100%";
+                setTimeout(() => {
+                    showFinalScreen();
+                }, 600);
+            }
+        });
+
+        // --- CONSTRUCCIÓN Y RENDERIZADO DE LA PANTALLA FINAL ---
+        function showFinalScreen() {
+            screenGame.classList.remove('active');
+            screenEnd.classList.add('active');
+            playSuccessSound();
+
+            resName.textContent = userData.name;
+            resAccount.textContent = userData.account;
+            
+            const hoy = new Date();
+            resDate.textContent = hoy.toLocaleDateString('es-MX', { 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric' 
+            });
+
+            // Limpiar tabla e inyectar renglones de resultados de forma limpia
+            resultsTableBody.innerHTML = "";
+            dilemas.forEach(d => {
+                const tr = document.createElement('tr');
+                
+                const tdDilemma = document.createElement('td');
+                tdDilemma.className = "col-dilemma";
+                tdDilemma.textContent = d.title;
+
+                const tdRes = document.createElement('td');
+                tdRes.className = "col-response";
+                tdRes.textContent = userData.responses[d.id] || "Sin respuesta técnica guardada.";
+
+                tr.appendChild(tdDilemma);
+                tr.appendChild(tdRes);
+                resultsTableBody.appendChild(tr);
+            });
+        }
+
+        // --- GENERADOR DE RESPALDO IMAGEN PNG MEDIANTE CANVAS NATIVO API ---
+        btnDownload.addEventListener('click', () => {
+            const canvas = document.getElementById('exportCanvas');
+            const ctx = canvas.getContext('2d');
+            
+            // 1. Calcular de forma dinámica las dimensiones necesarias del Canvas basándonos en las respuestas
+            const canvasWidth = 900;
+            let currentY = 40;
+            
+            // Bloque de mediciones y envoltura de texto manual para evitar desbordamiento en el lienzo plano
+            function wrapText(context, text, x, startY, maxWidth, lineHeight) {
+                const words = text.split(' ');
+                let line = '';
+                let y = startY;
+
+                for (let n = 0; n < words.length; n++) {
+                    let testLine = line + words[n] + ' ';
+                    let metrics = context.measureText(testLine);
+                    let testWidth = metrics.width;
+                    if (testWidth > maxWidth && n > 0) {
+                        context.fillText(line, x, y);
+                        line = words[n] + ' ';
+                        y += lineHeight;
+                    } else {
+                        line = testLine;
+                    }
+                }
+                context.fillText(line, x, y);
+                return y + lineHeight;
+            }
+
+            // Simulación rápida para medir la altura total requerida del canvas final antes de pintar
+            ctx.font = "15px Arial";
+            let computedHeight = 320; // Espacio fijo para cabecera, metadatos e insignias
+            dilemas.forEach(d => {
+                computedHeight += 40; // Título e interlineados mínimos
+                const txt = userData.responses[d.id] || "";
+                // Estimación aproximada de líneas requeridas (ancho útil de 800px)
+                const words = txt.split(' ');
+                let line = '';
+                let linesCount = 1;
+                words.forEach(w => {
+                    let testLine = line + w + ' ';
+                    if (ctx.measureText(testLine).width > 800) {
+                        linesCount++;
+                        line = w + ' ';
+                    } else {
+                        line = testLine;
+                    }
+                });
+                computedHeight += (linesCount * 22) + 25;
+            });
+
+            // Asignar tamaño al canvas basado en el cálculo de texto dinámico
+            canvas.width = canvasWidth;
+            canvas.height = computedHeight;
+
+            // 2. Pintar fondo del Canvas corporativo e insignia escolar simulada
+            ctx.fillStyle = "#0f172a";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Título Principal
+            ctx.fillStyle = "#3b82f6";
+            ctx.font = "bold 26px Arial";
+            ctx.fillText("EVIDENCIA DE APRENDIZAJE: TRABAJO COLABORATIVO", 50, currentY += 20);
+            
+            ctx.strokeStyle = "#334155";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(50, currentY += 20);
+            ctx.lineTo(850, currentY);
+            ctx.stroke();
+
+            // Bloque Informativo del Alumno
+            currentY += 35;
+            ctx.fillStyle = "#1e293b";
+            ctx.fillRect(50, currentY, 800, 100);
+            ctx.strokeStyle = "#3b82f6";
+            ctx.strokeRect(50, currentY, 800, 100);
+
+            ctx.fillStyle = "#f8fafc";
+            ctx.font = "16px Arial";
+            ctx.fillText(`Estudiante: ${userData.name}`, 70, currentY + 30);
+            ctx.fillText(`Número de Cuenta: ${userData.account}`, 70, currentY + 55);
+            ctx.fillText(`Fecha de Validación: ${resDate.textContent}`, 70, currentY + 80);
+            
+            // Distintivo de Insignia en Canvas
+            ctx.fillStyle = "#a855f7";
+            ctx.font = "bold 14px Arial";
+            ctx.fillText("LOGRO OBTENIDO: REFLEXIONADOR DEL TRABAJO COLABORATIVO ★", 450, currentY + 55);
+
+            currentY += 130;
+
+            // Título de Sección de Respuestas
+            ctx.fillStyle = "#10b981";
+            ctx.font = "bold 18px Arial";
+            ctx.fillText("RESPUESTAS Y REFLEXIONES DEL ALUMNO", 50, currentY);
+            currentY += 20;
+
+            // 3. Renderizar cada dilema y su respectiva respuesta de forma ordenada
+            dilemas.forEach(d => {
+                // Caja contenedora del título del dilema
+                ctx.fillStyle = "#1e293b";
+                ctx.fillRect(50, currentY, 800, 32);
+                
+                ctx.fillStyle = "#fff";
+                ctx.font = "bold 14px Arial";
+                ctx.fillText(d.title, 65, currentY + 21);
+                currentY += 45;
+
+                // Texto de la respuesta del estudiante con empaquetado de saltos de línea automático
+                ctx.fillStyle = "#94a3b8";
+                ctx.font = "italic 15px Arial";
+                const textToPrint = userData.responses[d.id] || "Sin respuesta registrada.";
+                
+                currentY = wrapText(ctx, textToPrint, 65, currentY, 770, 22);
+                currentY += 15; // Margen de separación entre bloques de dilema
+            });
+
+            // Pie de página de autenticidad institucional local
+            ctx.fillStyle = "#334155";
+            ctx.font = "12px Arial";
+            ctx.fillText("Validado mediante el Sistema Universitario de Orientación Educativa Local.", 50, canvas.height - 25);
+
+            // 4. Transformar Canvas a binario e iniciar la descarga nativa en el explorador
+            const dataURL = canvas.toDataURL('image/png');
+            const downloadAnchor = document.createElement('a');
+            
+            // Formatear nombre del archivo de salida removiendo caracteres raros
+            const cleanName = userData.name.replace(/[^a-zA-Z0-9]/g, "_");
+            downloadAnchor.download = `TrabajoColaborativo_${cleanName}.png`;
+            downloadAnchor.href = dataURL;
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            document.body.removeChild(downloadAnchor);
+        });
+
+        // --- ARRANQUE E INICIALIZACIÓN ---
+        window.addEventListener('load', () => {
+            loadFromStorage();
+            
+            // Si hay datos previos cargados en memoria local, autocompletar campos iniciales para comodidad
+            if (userData.name) inputName.value = userData.name;
+            if (userData.account) inputAccount.value = userData.account;
+            checkStartForm();
+        });
+    </script>
+</body>
+</html>
